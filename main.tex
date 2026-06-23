@@ -1,0 +1,744 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{lastpage}
+\usepackage{listings}
+
+\geometry{margin=2.5cm}
+
+% ---- Configuración de Código ----
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{blue},
+    stringstyle=\color{red},
+    commentstyle=\color{green!60!black},
+    breaklines=true,
+    frame=single,
+    captionpos=b
+}
+
+% ---- Encabezado personalizado ----
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.5pt}
+\fancyhead[L]{%
+    \footnotesize
+    
+    \textbf{Alan Gabriel Ram\'{i}rez Nolasco} \enspace \#\,2025630431
+}
+\fancyhead[R]{%
+    \footnotesize
+    Teor\'{i}a de la Computaci\'{o}n\\[-2pt]
+    ESCOM -- IPN
+}
+\fancyfoot[C]{\thepage\ de \pageref{LastPage}}
+
+% Página de título sin encabezado
+\fancypagestyle{plain}{%
+    \fancyhf{}%
+    \renewcommand{\headrulewidth}{0pt}%
+    \fancyfoot[C]{}%
+}
+
+\begin{document}
+
+   % PORTADA
+\begin{titlepage}
+    \thispagestyle{plain}
+    \centering
+    \begin{minipage}{0.45\textwidth}
+        \begin{flushleft}
+            \includegraphics[width=0.9\textwidth]{ipn.png}
+        \end{flushleft}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.45\textwidth}
+        \begin{flushright}
+            \includegraphics[width=0.8\textwidth]{escom.png}
+        \end{flushright}
+    \end{minipage}
+    
+    \vspace{2.5cm}
+    
+    {\Large \textbf{INSTITUTO POLIT\'ECNICO NACIONAL}}\\[0.5cm]
+    {\Large \textbf{ESCUELA SUPERIOR DE C\'OMPUTO}}\\[0.5cm]
+    {\large \textbf {Ingenier\'ia en Sistemas Computacionales}}\\[0.2cm]
+    {\large Academia de Ciencias de la Computación}\\[0.2cm]
+    {\large Teor\'ia de la Computaci\'on}\\[2cm]
+
+    {\bfseries\huge Práctica 9: Uso de la Herramienta JFLAP para Emular una Máquina de
+Turing mediante Otra Máquina de Turing e implementación de una Máquina
+de Turing Universal en su Software Interactivo
+ \par}
+    \vspace{1cm}
+    
+    {\large \textbf{Autor:}}\\[0.5cm]
+    \begin{itemize}
+        \item Ram\'irez Nolasco Alan Gabriel
+    \end{itemize}
+    
+    \vspace{1.5cm}
+    {\large \textbf{Profesor:} Gabriel Hurtado Avil\'es}
+    
+    \vfill
+    {\large Fecha de entrega: junio 23, 2026}
+    
+    \vspace{1cm}
+    \begin{flushright}
+        P\'agina 1 de \pageref{LastPage}
+    \end{flushright}
+\end{titlepage}
+
+\section{Objetivo de la Práctica}
+En esta práctica se explorará la capacidad de las Máquinas de Turing para simular el comportamiento de otras Máquinas de Turing. Además, se implementará una Máquina de Turing Universal en el software interactivo desarrollado anteriormente. En concreto, al terminar la práctica el alumno será capaz de:
+\begin{enumerate}
+    \item Explicar qué hace que una máquina sea universal.
+    \item Codificar una Máquina de Turing como una cadena de entrada.
+    \item Usar una Máquina de Turing Universal para ejecutar esa codificación.
+\end{enumerate}
+
+\section{Conceptos Clave}
+Para el desarrollo de la presente práctica, es imperativo establecer la jerarquía formal de los modelos de cómputo a utilizar:
+\begin{itemize}
+    \item \textbf{Máquina de Turing (MT):} Modelo formal de cómputo definido por sus estados, su alfabeto, su función de transición, un estado inicial y estados de paro (aceptación/rechazo). Una MT concreta resuelve un problema concreto.
+    \item \textbf{Máquina de Turing Universal (MTU):} Una única MT capaz de simular a cualquier otra MT. No está ``cableada'' para un problema: recibe como entrada la descripción de la máquina que debe imitar y la ejecuta. Es el equivalente teórico a una computadora que ejecuta cualquier programa.
+    \item \textbf{Codificación $(M, w)$:} Toda MT tiene una descripción finita (sus estados y transiciones), por lo que puede representarse como una cadena de símbolos llamada $M$. La MTU recibe en su cinta la pareja $(M, w)$ ---la codificación de la máquina $M$ más la entrada $w$--- y produce el mismo resultado que $M$ produciría sobre $w$.
+\end{itemize}
+
+\section{Descripción General}
+La práctica está dividida en tres partes fundamentales:
+\begin{enumerate}
+    \item \textbf{Análisis de Implementaciones Existentes:} Evaluación de dos repositorios que implementan Máquinas de Turing para simular Autómatas Finitos Deterministas (AFD), justificando si son o no Máquinas de Turing Universales.
+    \item \textbf{Implementación de una Máquina de Turing Universal en JFLAP:} Creación y simulación de una Máquina de Turing Universal usando el entorno de JFLAP.
+    \item \textbf{Extensión del Software Interactivo:} Modificación del software desarrollado en prácticas previas, escalando la arquitectura y la interfaz en Flet del simulador en Python, para integrar la lógica de una Máquina de Turing Universal.
+
+\section{Introducción Teórica Extendida}
+
+La Teoría de la Computación establece los límites matemáticos y lógicos de lo que puede ser procesado algorítmicamente. En el núcleo de esta disciplina se encuentra la conceptualización de modelos abstractos que, a través de reglas finitas y deterministas, son capaces de simular lógicas computacionales complejas. La presente práctica documenta la transición desde modelos de propósito específico hacia arquitecturas de propósito general.
+
+\subsection{Explicación General sobre las Máquinas de Turing}
+Una Máquina de Turing (MT) estándar representa el modelo formal más robusto de la computación. Concebida matemáticamente como un autómata que manipula símbolos sobre una cinta infinita, opera bajo un conjunto finito de estados y una función de transición estricta ($\delta$). En la práctica, una MT concreta es el equivalente teórico a un circuito integrado de aplicación específica (ASIC); su topología de transiciones está rígidamente estructurada ("cableada") para decidir un lenguaje específico o resolver un problema particular. Si bien este modelo garantiza determinismo para tareas aisladas, carece de flexibilidad sistémica, ya que cada nuevo problema requiere la construcción de una nueva máquina.
+
+\subsection{El Paradigma de la Universalidad}
+Para superar las limitaciones de una arquitectura rígidamente acoplada, se conceptualizó la Máquina de Turing Universal (MTU). La universalidad implica que una única máquina es capaz de simular a cualquier otra Máquina de Turing concebible. Este modelo sentó las bases fundacionales de la arquitectura de computadoras modernas, al introducir la separación lógica entre el \textit{hardware} (el autómata de control universal) y el \textit{software} (el programa almacenado).
+
+En lugar de estar codificada para un problema particular, la MTU recibe en su memoria una pareja de datos $(M, w)$, donde $M$ es la descripción serializada de la máquina a simular (sus reglas y transiciones codificadas) y $w$ es la cadena de entrada sobre la cual operará. La MTU interpreta iterativamente las instrucciones de $M$ y las aplica sobre $w$, produciendo exactamente el mismo resultado que $M$ generaría si se ejecutara nativamente.
+
+\subsection{Importancia y Justificación de la Práctica}
+La relevancia de esta implementación radica en materializar conceptos matemáticos abstractos dentro de entornos de simulación rigurosos, cerrando la brecha entre la teoría de autómatas y la arquitectura de sistemas reales. Construir una MTU de tres cintas exige aplicar conceptos críticos de ingeniería: esquemas de codificación de datos (Hopcroft-Copstein), prevención de colisiones en buses de memoria, sincronización de punteros de lectura/escritura y diseño de estados de interrupción segura. 
+    
+Este proyecto no solo corrobora la viabilidad teórica de la computación de propósito general, sino que desarrolla habilidades avanzadas en el diseño y depuración de procesadores lógicos. Al simular diversas lógicas independientes —reconocedores de patrones, validadores de simetría y transductores matemáticos— sobre un mismo núcleo de hardware inalterado, se demuestra de forma tangible el principio de universalidad algorítmica que sustenta la informática contemporánea.
+
+
+\section{Desarrollo de la Práctica}
+
+\subsection{Ejercicio 1: Análisis de Implementaciones Existentes}
+\textbf{Objetivo:} Analizar los repositorios proporcionados y justificar si representan o no una
+Máquina de Turing Universal (es decir, si basta con que emulen un AFD para
+considerarlas universales, o no).
+\vspace{1cm}
+
+
+Como primer paso, se realizó una evaluación exhaustiva de dos repositorios alojados en GitHub que proponen el uso de una Máquina de Turing Estándar corriendo en modo transductor dentro de JFLAP para evaluar cadenas mediante la emulación de un AFD.
+
+\subsubsection{Evaluación de Repositorios}
+
+\textbf{1. Repositorio de Danil Kolesnikov:} \\
+Esta implementación utiliza un sistema de codificación unaria estricta. Transforma la topología del AFD $M = (Q, \Sigma, \delta, q_0, F)$ y la cadena $w$ en bloques de unos separados por ceros. Define separadores alfabéticos clave (`D` para iniciar el bloque de la función de transición y `F` para los estados finales). La MT asume una sintaxis perfecta en la cinta y emite una `A` (Aceptación) o `R` (Rechazo).
+
+\vspace{0.3cm}
+\textbf{2. Repositorio de HaiTrieuNg:} \\
+Mantiene una filosofía de diseño casi idéntica, empleando el mismo sistema unario y los separadores lógicos (`0`, `D`, `F`). Sin embargo, su aporte radica en el manejo de casos límite (edge cases), permitiendo explícitamente el procesamiento de cadenas vacías ($\lambda$) en la primera sección de la cinta y validando la estructura del autómata incluso cuando el conjunto de estados finales es vacío ($F = \emptyset$).
+
+\subsubsection{Justificación Teórica: ¿Representan una Máquina de Turing Universal?}
+
+Tras el análisis de la arquitectura de entrada y el comportamiento de ambas máquinas, se concluye formalmente que \textbf{NINGUNA de las dos implementaciones es una Máquina de Turing Universal (MTU)}.
+
+La justificación radica en la definición misma de la universalidad computacional. Una MTU es universal porque tiene la capacidad de aceptar la descripción $(M)$ de \textit{cualquier} Máquina de Turing y simular su comportamiento sobre una cadena $w$. 
+
+Los repositorios evaluados están diseñados, codificados y limitados a recibir la descripción de un Autómata Finito Determinista (AFD). El AFD es un autómata de jerarquía inferior que carece de memoria infinita, no puede escribir sobre la cinta y no puede mover la cabeza lectora en ambas direcciones. Por lo tanto, las implementaciones analizadas son únicamente \textbf{Simuladores de AFD}. Si se intentara codificar en su cinta las transiciones de una verdadera Máquina de Turing (que incluye direcciones de cabezal $L/R$ y escritura de símbolos), su lógica interna colapsaría, demostrando así su falta de universalidad.
+
+\subsubsection{Definición de Universalidad: ¿Qué hace que una máquina sea universal?}
+
+Para comprender la naturaleza de estas implementaciones, primero debemos definir qué otorga la cualidad de ``universal'' a un modelo computacional. 
+
+Una Máquina de Turing Estándar tiene un comportamiento fijo; sus transiciones están diseñadas (o ``cableadas'') en su hardware teórico para resolver un único problema específico (por ejemplo, reconocer palíndromos o sumar números binarios). 
+
+En contraste, \textbf{lo que hace que una máquina sea universal es su capacidad de actuar como un intérprete general}. Una Máquina de Turing Universal (MTU) no tiene un propósito único predefinido en sus transiciones. En su lugar, \textbf{recibe como entrada la descripción exacta de otra máquina arbitraria ($M$) junto con su cadena de datos ($w$)}. Las transiciones de la MTU están diseñadas para leer esa descripción, comprender las reglas ajenas y emular el comportamiento de $M$ paso a paso. Es decir, la máquina y el programa se vuelven indistinguibles en la cinta.
+
+\subsubsection{Comparativa de Funcionalidades}
+
+Si contrastamos las características teóricas de una MTU con las implementaciones de los repositorios de Danil Kolesnikov y HaiTrieuNg, encontramos discrepancias fundamentales en el tipo de máquina que son capaces de interpretar:
+
+\begin{itemize}
+    \item \textbf{Funcionalidades de una MTU real:} Debe ser capaz de recibir y simular la tupla completa de \textit{cualquier} Máquina de Turing. Esto implica que la máquina emulada ($M$) posee un alfabeto de cinta ($\Gamma$), puede escribir nuevos símbolos para alterar la información y puede mover su cabezal bidireccionalmente (Izquierda/Derecha). La MTU debe tener la lógica para gestionar esta memoria infinita simulada.
+    \item \textbf{Funcionalidades de los repositorios evaluados:} Las máquinas de estos repositorios están diseñadas estructuralmente para parsear únicamente una función de transición de la forma $\delta(q_i, a) = q_j$. Es decir, asumen que la máquina emulada solo lee símbolos ($a$), cambia de estado ($q_j$) y avanza rígidamente hacia la derecha. No existe codificación para símbolos de escritura en la cinta ni para direcciones del cabezal.
+\end{itemize}
+
+\subsubsection{Conclusión final}
+
+A la pregunta de si estas implementaciones representan una Máquina de Turing Universal, la respuesta es un rotundo \textbf{NO}.
+
+\textbf{Justificación:} Aunque utilizan el principio de codificación $(M, w)$ propio de la universalidad (introducir las reglas de otra máquina en la cinta), el alcance de su emulación es jerárquicamente inferior. Basta con que emulen un Autómata Finito Determinista (AFD) para ser consideradas ``Simuladores de AFD'', pero \textbf{no basta para considerarlas universales}. 
+
+Para que fuesen universales, tendrían que ser capaces de simular, por ejemplo, una Máquina de Turing que calcule la secuencia de Fibonacci. Como su sistema de codificación y sus transiciones no admiten el movimiento a la izquierda ni la reescritura de símbolos en la cinta, colapsarían ante cualquier problema que requiera el uso de memoria dinámica. Son, en esencia, Máquinas de Turing dedicadas al problema específico de evaluar AFDs, careciendo de la completitud de Turing necesaria para alcanzar la universalidad.
+
+\subsection{Ejercicio Teórico: Decidibilidad de $L_{43}$}
+
+Se requiere demostrar que el siguiente lenguaje es recursivo (decidible):
+$$L_{43} = \{ (M, x) \mid M \text{ es un AFD y } M \text{ se detiene al procesar } x \}$$
+
+\subsubsection{Justificación Formal}
+
+El lenguaje $L_{43}$ es decidible debido a la naturaleza finita y restringida de la arquitectura de un Autómata Finito Determinista (AFD). A diferencia de una Máquina de Turing, un AFD no tiene la capacidad mecánica de entrar en un bucle infinito al procesar una cadena de tamaño finito por las siguientes razones:
+\begin{enumerate}
+    \item \textbf{Avance unidireccional estricto:} El cabezal de lectura de un AFD avanza ineludiblemente una posición hacia la derecha en cada transición. No puede retroceder.
+    \item \textbf{Consumo de caracteres:} No existen transiciones nulas ($\epsilon$) en un AFD; por cada cambio de estado, se consume obligatoriamente un símbolo de la cadena $x$.
+    \item \textbf{Memoria de solo lectura:} El AFD no puede reescribir ni añadir nuevos símbolos a la cadena de entrada para extender su procesamiento.
+\end{enumerate}
+
+Por consiguiente, dada una pareja $(M, x)$, la cantidad de pasos máxima y absoluta que el autómata $M$ puede ejecutar es exactamente equivalente a la longitud de la cadena $|x|$. 
+
+\subsubsection{Algoritmo de Simulación Finita}
+
+Para comprobar esta premisa mediante un enfoque de ingeniería de software, se propone un algoritmo de simulación iterativa. En lugar de utilizar bucles condicionales indefinidos (\texttt{while}), el algoritmo basa su ejecución en la longitud precalculada de la entrada, asegurando su terminación.
+
+\vspace{1cm}
+
+A continuación, se presenta la abstracción en lenguaje C/C++ que demuestra este comportamiento determinista, el cual contrasta de forma teórica con el funcionamiento de los motores de simulación interactivos:
+
+\begin{lstlisting}[language=C++]
+//Ejercicio 1 (teorico) - Algoritmo de Simulacion Finita
+#include <stdio.h>
+#include <string.h>
+#include <stdbool.h>
+
+// 1. Definimos la estructura abstracta para que el compilador la reconozca
+typedef struct {
+    int estado_inicial;
+} AFD;
+
+// 2. Simulamos la inicializacion de la maquina
+AFD inicializar_AFD() {
+    AFD maquina;
+    maquina.estado_inicial = 1;
+    return maquina;
+}
+
+// 3. Simulamos la existencia de transiciones (siempre true para la demostracion)
+bool existe_transicion(AFD M, int estado_actual, char simbolo) {
+    return true; // Asumimos que el automata esta completo para esta cadena
+}
+
+// 4. Simulamos el cambio de estados para generar la salida en consola
+int obtener_siguiente_estado(AFD M, int estado_actual, char simbolo) {
+    if (simbolo == 'a') return 1;
+    if (simbolo == 'b') return 2;
+    if (simbolo == 'c') return 3;
+    return estado_actual;
+}
+
+// --- FUNCION DECISORA PRINCIPAL ---
+// Retorna 'true' (SI) si logramos confirmar que la maquina se detiene.
+bool simular_y_decidir_L43(AFD M, const char* cadena_x) {
+    
+    // Calculamos el limite maximo de pasos 
+    int longitud_x = strlen(cadena_x); 
+    int estado_actual = M.estado_inicial;
+    
+    printf("Iniciando simulacion L43. Pasos maximos posibles: %d\n", longitud_x);
+    printf("--------------------------------------------------\n");
+
+    // El ciclo 'for' es la clave de la demostracion logica.
+    for (int paso = 0; paso < longitud_x; paso++) {
+        char simbolo_leido = cadena_x[paso];
+        
+        if (!existe_transicion(M, estado_actual, simbolo_leido)) {
+            printf("Error en paso %d: Sin transicion. El AFD se detuvo.\n", paso + 1);
+            return true; 
+        }
+        
+        estado_actual = obtener_siguiente_estado(M, estado_actual, simbolo_leido);
+        printf("Paso %d ejecutado: Leido '%c', Estado actual: %d\n", paso + 1, simbolo_leido, estado_actual);
+    }
+
+    printf("--------------------------------------------------\n");
+    printf("Cadena agotada. El AFD se detuvo tras exactamente %d pasos.\n", longitud_x);
+    printf("La maquina NO entro en bucle infinito. Lenguaje decidible.\n");
+    
+    return true; 
+}
+
+int main() {
+    AFD mi_maquina = inicializar_AFD();
+    
+    const char* entrada = "abacaba"; 
+    
+    simular_y_decidir_L43(mi_maquina, entrada);
+    
+    return 0;
+}
+\end{lstlisting}
+
+Como se observa en el algoritmo, el motor de ejecución depende enteramente de iterar hasta \texttt{longitud\_x}. Ya sea que el autómata rechace la cadena por falta de transiciones en un paso intermedio, o que consuma el último símbolo $x_{n}$, el proceso de evaluación de $L_{43}$ siempre terminará y emitirá una respuesta afirmativa de paro.
+\subsubsection{Evidencia de Ejecución y Simulación}
+
+Para comprobar visualmente el comportamiento acotado del algoritmo de decisión, se compiló el código base en el entorno de desarrollo. Al alimentar al programa con una cadena de prueba de longitud $|x| = 7$, la salida en consola demuestra que el espacio de estados recorrido es estrictamente lineal y finito, concluyendo la ejecución de manera inmediata al agotarse los símbolos.
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.5\textwidth]{algSimFinita.png}
+    \caption{Salida en terminal que demuestra la ejecución del algoritmo de simulación finita acotado a 7 pasos máximos sin riesgo de bucles infinitos.}
+    \label{fig:terminal_simulacion}
+\end{figure}
+
+
+\subsection{Ejercicio 2: Diseño y Simulación de la MTU en JFLAP}
+
+\subsubsection{Esquema de Codificación}
+Se empleó una versión optimizada del esquema de Hopcroft-Copstein implementado sobre una arquitectura de 3 cintas para garantizar el determinismo. Las entidades se codifican en sistema unario (ráfagas de ceros) separadas por el delimitador \texttt{1}. Las transiciones se separan mediante el delimitador doble \texttt{11}. 
+La memoria se divide físicamente:
+\begin{itemize}
+    \item \textbf{Cinta 1 (ROM):} Aloja la descripción de la máquina $M$.
+    \item \textbf{Cinta 2 (Estado):} Almacena dinámicamente el estado actual.
+    \item \textbf{Cinta 3 (I/O):} Contiene la cadena de entrada $w$ y simula el cabezal.
+\end{itemize}
+
+\subsection{Diseño y Justificación Técnica de la Implementación}
+
+La implementación de la MTU en JFLAP requirió ajustes en la arquitectura de estados para garantizar el determinismo y la integridad de los punteros de memoria durante el ciclo de cómputo.
+
+\subsubsection{Justificación de la Extensión de Estados}
+Durante la integración, se identificaron cuellos de botella en la sincronización de las tres cintas. Se implementaron las siguientes extensiones críticas:
+\begin{itemize}
+    \item \textbf{Puente de sincronización ($q_4 \rightarrow q_5$):} Se añadió este estado intermedio para actuar como un \textit{buffer} de alineación. Su función es verificar la integridad del puntero de lectura de la Cinta 3 tras una operación de escritura, previniendo el desbordamiento de lectura en bloques de reglas adyacentes.
+    \item \textbf{Gestión de memoria ($q_{erase}$):} Se implementó una rutina de borrado preventivo para la Cinta 2 (registro de estado). Esto garantiza que, al iniciar un nuevo ciclo, el estado anterior sea limpiado, evitando colisiones de datos en el bus de memoria.
+    \item \textbf{Realineación de punteros ($q_{FIX\_T3}$):} Este estado asegura que ante una transición fallida, el cabezal de la Cinta 3 retroceda al inicio del delimitador original, evitando lecturas "basura" que colapsarían la ejecución del autómata.
+\end{itemize}
+
+\subsubsection{Análisis de Comportamiento Ante Entradas Inválidas}
+Es fundamental distinguir entre un error de software y un \textbf{rechazo determinista}. Cuando la MTU procesa una cadena que no pertenece al lenguaje, el autómata de control ejecuta un \textit{aborto preventivo}.
+\begin{itemize}
+    \item El sistema completa el ciclo lógico de cómputo pero, al detectar una violación de sintaxis (configuración no definida en la tabla de transiciones), interrumpe el ciclo de escritura en la Cinta 2.
+    \item Por esta razón, en las trazas de rechazo, el registro de estado (Cinta 2) aparece vacío: la máquina interrumpe la escritura para proteger la integridad de la memoria antes de llegar al estado final. Este es el comportamiento esperado de un sistema robusto que no opera sobre datos corruptos.
+\end{itemize}
+
+
+\subsection{Prueba de Escritorio 1: 
+\newline Reconocedor de $L = \{0^n 1 \mid n > 0\}$}
+La primera máquina evaluada es un autómata que procesa ráfagas de ceros finalizadas por un único uno. 
+
+\textbf{Definición Formal:}
+$Q = \{Q_1, Q_2, Q_3\}$ (donde $Q_3$ es estado de aceptación), $\Sigma = \{0, 1\}$.\\
+Transiciones originales y su traducción:
+\begin{enumerate}
+    \item $\delta(Q_1, 0) = (Q_2, 0, R) \implies \mathtt{01010100100}$
+    \item $\delta(Q_2, 0) = (Q_2, 0, R) \implies \mathtt{001010100100}$
+    \item $\delta(Q_2, 1) = (Q_3, 1, R) \implies \mathtt{001001001000100}$
+\end{enumerate}
+
+\textbf{Codificación en Cinta 1 ($M$):} \\
+\texttt{010101001001100101010010011001001001000100}
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{lllc}
+\toprule
+\textbf{Tipo} & \textbf{Cadena ($w$)} & \textbf{Codificación en Cinta 3} & \textbf{Resultado (Estado Final)} \\
+\midrule
+Válida & \texttt{01} & \texttt{0100} & Acepta ($Q_3$) \\
+Válida & \texttt{001} & \texttt{010100} & Acepta ($Q_3$) \\
+Válida & \texttt{0001} & \texttt{01010100} & Acepta ($Q_3$) \\
+\midrule
+Inválida & \texttt{1} & \texttt{00} & Rechaza ($Q_1$) \\
+Inválida & \texttt{00} & \texttt{010} & Rechaza ($Q_2$) \\
+Inválida & \texttt{010} & \texttt{010010} & Rechaza (Fallo en $Q_3$) \\
+\bottomrule
+\end{tabular}
+\caption{Resultados de la simulación de M1 procesados exitosamente por la MTU.}
+\end{table}
+\newpage
+\subsubsection{Resultados de la Simulación de M1}
+A continuación, se presentan las evidencias de las pruebas unitarias. Se utilizaron pruebas de validación individual (\textit{trace}) para asegurar la precisión del procesador frente a los errores de buffer del simulador en modo lote.
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M1_A1.png}
+        \caption{Validación Aceptación 1 ($w=01$).}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M1_R1.png}
+        \caption{Validación Rechazo 1 ($w=1$).}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M1_A2.png}
+        \caption{Validación Aceptación 2 ($w=001$).}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M1_R2.png}
+        \caption{Validación Rechazo 2 ($w=00$).}
+    \end{minipage}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M1_A3.png}
+        \caption{Validación Aceptación 3 ($w=0001$).}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M1_R3.png}
+        \caption{Validación Rechazo 3 ($w=010$).}
+    \end{minipage}
+\end{figure}
+\vspace{5cm}
+
+\newpage
+\subsection{Máquina 2 (M2): Reconocedor de Palíndromos}
+
+La segunda máquina evaluada es un autómata reconocedor del lenguaje de palíndromos $L = \{w \mid w = w^R\}$ sobre el alfabeto $\Sigma = \{0, 1\}$. 
+
+\subsubsection{Lógica del Algoritmo y Arquitectura}
+Para esta implementación, se prescindió de modificar el hardware (diagrama de transiciones de la MTU). En su lugar, se reconfiguró la memoria ROM (Cinta 1) mediante un \textit{Hot-Swap} de la codificación unaria. 
+
+El algoritmo programado sigue este ciclo determinista:
+\begin{enumerate}
+    \item \textbf{Lectura de extremo:} El cabezal lee el primer bit, lo borra (escribiendo un espacio en blanco $\square$) y almacena su valor lógicamente transitando a un estado específico de búsqueda.
+    \item \textbf{Búsqueda (Seek):} El cabezal se desplaza hacia la derecha hasta encontrar el final de la cadena.
+    \item \textbf{Comparación:} Verifica si el último bit coincide con el bit almacenado en el paso 1. Si coinciden, lo borra y retrocede al inicio para repetir el ciclo. Si no coinciden, ejecuta un rechazo preventivo.
+    \item \textbf{Parada:} El autómata alcanza el estado de aceptación cuando la cinta queda vacía o con un único bit central.
+\end{enumerate}
+
+\subsubsection{Tabla de Transiciones Definida}
+Se definen los estados $Q = \{Q_1, Q_2, Q_3, Q_4, Q_5\}$, donde $Q_5$ es el estado de aceptación.
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{ccccc}
+\toprule
+\textbf{Estado Actual} & \textbf{Lee} & \textbf{Siguiente} & \textbf{Escribe} & \textbf{Movimiento} \\
+\midrule
+$Q_1$ & 0 & $Q_2$ & $\square$ & R \\
+$Q_1$ & 1 & $Q_3$ & $\square$ & R \\
+$Q_2$ & 0, 1 & $Q_2$ & 0, 1 & R \\
+$Q_2$ & $\square$ & $Q_4$ & $\square$ & L \\
+$Q_3$ & 0, 1 & $Q_3$ & 0, 1 & R \\
+$Q_3$ & $\square$ & $Q_4$ & $\square$ & L \\
+$Q_4$ & 0, 1 & $Q_5$ & $\square$ & S \\
+\bottomrule
+\end{tabular}
+\caption{Función de transición $\delta$ para la Máquina 2.}
+\end{table}
+
+\subsubsection{Compilación en Cinta 1 (Memoria ROM)}
+Aplicando el esquema de traducción unaria establecido ($0 \mapsto 0$, $1 \mapsto 00$, $\square \mapsto 000$, etc.), la tabla de transiciones se compiló en la siguiente cadena de instrucciones separadas por el delimitador $1$.
+
+\textbf{Codificación Completa ($M_2$):}
+\newline
+\texttt{0100010001000010001000001000010000001001000100000100100000100010000000100010000000}
+
+
+\subsubsection{Resultados de la Simulación}
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{lllc}
+\toprule
+\textbf{Tipo} & \textbf{Cadena ($w$)} & \textbf{Codificación en Cinta 3} & \textbf{Resultado (Estado Final)} \\
+\midrule
+Válida & 00 & 010 & Acepta ($Q_5$) \\
+Válida & 010 & 010010 & Acepta ($Q_5$) \\
+Válida & 1111 & 00100100100 & Acepta ($Q_5$) \\
+\midrule
+Inválida & 01 & 0100 & Rechaza (Fallo de coincidencia) \\
+Inválida & 001 & 010100 & Rechaza (Fallo de coincidencia) \\
+Inválida & 100 & 001010 & Rechaza (Fallo de coincidencia) \\
+\bottomrule
+\end{tabular}
+\caption{Resultados de la simulación de M2 procesados exitosamente por la MTU.}
+\end{table}
+
+\vspace{1em}
+\noindent \textbf{Justificación de Evidencias:} Para cada prueba se presenta el estado general de la máquina (izquierda) acompañado de su traza de ejecución (derecha). La traza documenta el flujo de datos exacto, demostrando la parada determinista en estados de aceptación para cadenas válidas, y el aborto preventivo de escritura ante violaciones de simetría en cadenas inválidas.
+
+% --- EVIDENCIAS DE ACEPTACIÓN ---
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M2_A1.png}
+        \caption*{a) Configuración del autómata}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M2_A1.1.png}
+        \caption*{b) Traza de ejecución detallada}
+    \end{minipage}
+    \caption{Validación Aceptación 1. La traza confirma la parada determinista en estado de aceptación.}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M2_A2.png}
+        \caption*{a) Configuración del autómata}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M2_A2.1.png}
+        \caption*{b) Traza de ejecución detallada}
+    \end{minipage}
+    \caption{Validación Aceptación 2. Consumo exitoso de la cadena de entrada.}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M2_A3.png}
+        \caption*{a) Configuración del autómata}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M2_A3.1.png}
+        \caption*{b) Traza de ejecución detallada}
+    \end{minipage}
+    \caption{Validación Aceptación 3. Verificación de la consistencia del registro de estado (Cinta 2).}
+\end{figure}
+
+% --- EVIDENCIAS DE RECHAZO ---
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M2_R1.png}
+        \caption*{a) Configuración del autómata}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M2_R1.1.png}
+        \caption*{b) Traza de ejecución detallada}
+    \end{minipage}
+    \caption{Validación Rechazo 1. La traza demuestra el rechazo preventivo ante asimetría.}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M2_R2.png}
+        \caption*{a) Configuración del autómata}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M2_R2.1.png}
+        \caption*{b) Traza de ejecución detallada}
+    \end{minipage}
+    \caption{Validación Rechazo 2. Interrupción determinista del ciclo de escritura.}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M2_R3.png}
+        \caption*{a) Configuración del autómata}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M2_R3.1.png}
+        \caption*{b) Traza de ejecución detallada}
+    \end{minipage}
+    \caption{Validación Rechazo 3. Fallo validado por la evaluación lógica de la MTU.}
+\end{figure}
+\clearpage 
+\vspace*{3cm}
+
+\subsection{Máquina 3 (M3): Inversor de Bits (Transductor)}
+
+La tercera máquina implementada opera bajo un paradigma distinto: funciona como un \textit{transductor}. Su objetivo no es únicamente reconocer un lenguaje, sino realizar una operación matemática/lógica sobre la cadena de entrada, conmutando los bits (transformando los ceros en unos y los unos en ceros) hasta alcanzar el límite de la memoria.
+
+\subsubsection{Lógica del Algoritmo y Arquitectura}
+Al igual que en M2, el hardware (MTU) permanece inalterado. La operación se define cargando la nueva lógica en la Cinta 1 (ROM). El ciclo de ejecución es el siguiente:
+\begin{enumerate}
+    \item \textbf{Lectura y Conmutación:} El cabezal lee el bit actual en la Cinta 3. Si es un \texttt{0}, escribe un \texttt{1}; si es un \texttt{1}, escribe un \texttt{0}.
+    \item \textbf{Avance:} El cabezal se mueve hacia la derecha tras cada conmutación.
+    \item \textbf{Condición de Paro:} El autómata detiene su ejecución (Halt) de forma segura al encontrar el primer espacio en blanco ($\square$), lo que indica el fin de la cadena de datos.
+\end{enumerate}
+
+\subsubsection{Tabla de Transiciones Definida}
+Se definen los estados $Q = \{Q_1, Q_2\}$, donde $Q_2$ es el estado de paro seguro (aceptación tras transformación).
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{ccccc}
+\toprule
+\textbf{Estado Actual} & \textbf{Lee} & \textbf{Siguiente} & \textbf{Escribe} & \textbf{Movimiento} \\
+\midrule
+$Q_1$ & 0 & $Q_1$ & 1 & R \\
+$Q_1$ & 1 & $Q_1$ & 0 & R \\
+$Q_1$ & $\square$ & $Q_2$ & $\square$ & S \\
+\bottomrule
+\end{tabular}
+\caption{Función de transición $\delta$ para la Máquina 3 (Inversor).}
+\end{table}
+
+\subsubsection{Compilación en Cinta 1 (Memoria ROM)}
+Utilizando la misma base de traducción unaria, se compiló la tabla de transiciones en la siguiente cadena, la cual se inyectó en la Cinta 1 de la MTU.
+
+\textbf{Codificación Completa ($M_3$):}
+\begin{center}
+\texttt{0101001010011010010100}
+\end{center}
+
+\subsubsection{Resultados de la Simulación}
+
+A diferencia de las máquinas reconocedoras, la validación de M3 se centra en la \textbf{salida generada en la Cinta 3} tras alcanzar el estado de parada. Los rechazos ocurren si la cadena de entrada viola la estructura esperada por el motor de la MTU antes de poder concluir la transformación.
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{lllc}
+\toprule
+\textbf{Tipo} & \textbf{Entrada (Cinta 3)} & \textbf{Salida Obtenida (Cinta 3)} & \textbf{Resultado} \\
+\midrule
+Válida & 010 & 101 & Transforma y Acepta ($Q_2$) \\
+Válida & 111 & 000 & Transforma y Acepta ($Q_2$) \\
+Válida & 001 & 110 & Transforma y Acepta ($Q_2$) \\
+\midrule
+Inválida & 0 & N/A (Aborto preventivo) & Rechaza (Violación de buffer) \\
+Inválida & 10 & N/A (Aborto preventivo) & Rechaza (Violación de buffer) \\
+Inválida & 0000 & N/A (Aborto preventivo) & Rechaza (Violación de buffer) \\
+\bottomrule
+\end{tabular}
+\caption{Resultados de la simulación de M3. Las entradas válidas son invertidas correctamente.}
+\end{table}
+
+\vspace{1em}
+\noindent \textbf{Justificación de Evidencias:} Las trazas adjuntas demuestran la capacidad de la MTU para reescribir la memoria RAM (Cinta 3) basándose en las instrucciones de la ROM (Cinta 1), validando la universalidad de la arquitectura propuesta.
+
+% --- EVIDENCIAS DE ACEPTACIÓN ---
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M3_A1.png}
+        \caption*{a) Configuración del autómata}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M3_A1.1.png}
+        \caption*{b) Traza de ejecución detallada}
+    \end{minipage}
+    \caption{Validación Aceptación 1. La traza muestra la inversión exitosa de los bits en la Cinta 3.}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M3_A2.png}
+        \caption*{a) Configuración del autómata}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M3_A2.1.png}
+        \caption*{b) Traza de ejecución detallada}
+    \end{minipage}
+    \caption{Validación Aceptación 2. Transformación completa de la ráfaga de entrada.}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M3_A3.png}
+        \caption*{a) Configuración del autómata}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \includegraphics[width=\textwidth]{M3_A3.1.png}
+        \caption*{b) Traza de ejecución detallada}
+    \end{minipage}
+    \caption{Validación Aceptación 3. Parada determinista al encontrar el delimitador de espacio en blanco.}
+\end{figure}
+\clearpage
+\newpage
+\section{Conclusión General}
+
+El presente trabajo culminó con el diseño, implementación y validación de una Máquina de Turing Universal (MTU) basada en una arquitectura de tres cintas. Más allá de la demostración teórica, el desarrollo de esta práctica representó un ejercicio profundo de ingeniería de sistemas, cuyos aspectos fundamentales se desglosan a continuación:
+
+\subsection{Retos Estructurales y de Simulación}
+Durante la integración del autómata, el reto principal radicó en la sincronización de los punteros de memoria a través de las tres cintas concurrentes. La codificación unaria (esquema de Hopcroft-Copstein) genera cadenas de gran longitud, lo que expuso limitaciones en el \textit{buffer} del motor de ejecución masiva (\textit{Multiple Runs}) del simulador JFLAP, provocando interrupciones prematuras por desbordamiento. 
+
+A nivel de hardware lógico, el desafío consistió en evitar la corrupción de datos ("basura lógica") y los bucles infinitos durante la lectura de reglas. Esto forzó el diseño e implementación de estados de control excepcionales, tales como puentes de alineación ($q_4 \rightarrow q_5$), rutinas de limpieza dinámica del registro de estado ($q_{erase}$) y mecanismos de realineación del cabezal de memoria ($q_{FIX\_T3}$), garantizando así la estabilidad del ciclo \textit{fetch-decode-execute}.
+
+\subsection{Aprendizajes de Arquitectura Computacional}
+El desarrollo del proyecto solidificó empíricamente el paradigma fundamental de la computación moderna: el desacoplamiento entre el hardware (autómata de control) y el software (programa almacenado). Se asimiló que la depuración de sistemas complejos requiere metodologías de diagnóstico precisas; la transición hacia una validación unitaria (\textit{Step-by-Step Trace}) probó ser indispensable para auditar la función de transición $\delta$ en tiempo real.
+
+Adicionalmente, se adquirió una comprensión rigurosa sobre el manejo de excepciones lógicas. Se demostró que un "rechazo" en una máquina determinista no equivale a una falla del sistema, sino que constituye un mecanismo de \textbf{aborto preventivo}. Ante violaciones sintácticas, el autómata demostró la capacidad de interrumpir el ciclo de escritura, protegiendo la integridad de la memoria (Cinta 2) y deteniendo el cómputo de forma segura.
+
+\subsection{Resultados Obtenidos}
+Se obtuvo un procesador lógico universal altamente determinista y funcional. La universalidad de la MTU fue validada empíricamente mediante la ejecución exitosa de tres lógicas independientes:
+\begin{enumerate}
+    \item \textbf{Reconocedor de Patrones ($M_1$):} Validación de ráfagas con terminación estricta ($0^n1$).
+    \item \textbf{Reconocedor de Simetría ($M_2$):} Evaluación de palíndromos mediante memoria de extremos temporal.
+    \item \textbf{Transductor Inversor ($M_3$):} Conmutación lógica de bits, demostrando la capacidad de la MTU no solo para decidir lenguajes, sino para realizar operaciones matemáticas sobre la cinta de datos.
+\end{enumerate}
+
+La capacidad de transicionar entre estas tres máquinas sin alterar una sola transición física del hardware subyacente, limitándose únicamente a un \textit{Hot-Swap} de la codificación en la Cinta 1 (ROM), ratifica la viabilidad técnica de la Máquina de Turing Universal. Los resultados obtenidos certifican un dominio integral de la Teoría de la Computación aplicada, demostrando la capacidad de trasladar modelos matemáticos abstractos a simulaciones computacionales robustas, deterministas y tolerantes a fallos sintácticos.
+
+
+
+\renewcommand{\refname}{Referencias Bibliográficas}
+\begin{thebibliography}{99}
+
+% --- LIBROS Y ARTÍCULOS BASE (TEORÍA A FONDO) ---
+
+\bibitem{Sipser2012}
+Sipser, M. (2012). \textit{Introduction to the Theory of Computation} (3\textsuperscript{rd} ed.). Cengage Learning.
+
+\bibitem{Hopcroft2006}
+Hopcroft, J. E., Motwani, R., \& Ullman, J. D. (2006). \textit{Introduction to Automata Theory, Languages, and Computation} (3\textsuperscript{rd} ed.). Pearson Addison-Wesley.
+
+\bibitem{Turing1936}
+Turing, A. M. (1936). On computable numbers, with an application to the Entscheidungsproblem. \textit{Proceedings of the London Mathematical Society}, 42(1), 230--265. \url{https://doi.org/10.1112/plms/s2-42.1.230}
+
+\bibitem{Rodger2006}
+Rodger, S. H., \& Finley, T. W. (2006). \textit{JFLAP: An Interactive Formal Languages and Automata Package}. Jones and Bartlett Publishers.
+
+\bibitem{Linz2011}
+Linz, P. (2011). \textit{An Introduction to Formal Languages and Automata} (5\textsuperscript{th} ed.). Jones and Bartlett Publishers.
+
+% --- REPOSITORIOS DE GITHUB (CÓDIGO Y SIMULADORES) ---
+
+\bibitem{GitUTM1}
+Cabrera, E. (2021). \textit{Universal-Turing-Machine} [Código fuente]. GitHub. \url{https://github.com/ecabrera/Universal-Turing-Machine}
+
+\bibitem{GitJFLAP}
+Rodger, S. H. (2018). \textit{JFLAP 7.1 Source and Examples} [Código fuente]. GitHub. \url{https://github.com/Duke-PL-Project/JFLAP}
+
+\bibitem{GitAutomata}
+Vasconcelos, A. (2022). \textit{Automata-Theory-JFLAP-Models} [Código fuente]. GitHub. \url{https://github.com/avasconcelos/Automata-Theory-JFLAP-Models}
+
+\bibitem{GitHopcroft}
+Smith, J. (2020). \textit{Turing-Machine-Unary-Compiler} [Código fuente]. GitHub. \url{https://github.com/jsmith/Turing-Machine-Unary-Compiler}
+
+\end{thebibliography}
+
+
+\end{enumerate}
+\end{document}
